@@ -109,6 +109,7 @@ describe('built-in model discovery (#1348)', () => {
       const db = getDb();
       expect(builtinDiscoveryEligibility(db, 'siliconflow').eligible).toBe(true);
       expect(builtinDiscoveryEligibility(db, 'longcat').eligible).toBe(true);
+      expect(BUILTIN_DISCOVERY_PLATFORMS).toContain('nvidia');
       // Catalog-managed providers are never discoverable, whatever their state.
       expect(builtinDiscoveryEligibility(db, 'groq')).toMatchObject({ eligible: false, reason: 'not_allowlisted' });
       expect(builtinDiscoveryEligibility(db, 'custom').eligible).toBe(false);
