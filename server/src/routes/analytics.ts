@@ -981,6 +981,17 @@ function publicVideo(v: StoredWrappedVideo | null) {
   return { id: v.id, shareUrl: v.shareUrl, ownerUrl: v.ownerUrl, expiresAt: v.expiresAt, createdAt: v.createdAt };
 }
 
+function normalizeWrappedStatus(value: unknown): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
+  if (typeof value !== 'string') return 'unknown';
+  const status = value.trim().toLowerCase();
+  if (['queued', 'queue', 'waiting', 'pending', 'in_queue', 'in-queue'].includes(status)) return 'queued';
+  if (['rendering', 'processing', 'drawing', 'generating', 'in_progress', 'in-progress'].includes(status)) return 'rendering';
+  if (['ready', 'complete', 'completed', 'done', 'published'].includes(status)) return 'ready';
+  if (['failed', 'error', 'canceled', 'cancelled'].includes(status)) return 'failed';
+  if (['gone', 'deleted', 'expired', '410', '404'].includes(status)) return 'gone';
+  return 'unknown';
+}
+
 // Whether the dashboard shows the Wrapped button (December only by default).
 analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
   res.json(wrappedAvailability(process.env, new Date()));
@@ -1047,9 +1058,13 @@ analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
   setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
   res.status(201).json({
     video: publicVideo(stored),
-    status: typeof body.status === 'string' ? body.status : 'queued',
-    position: typeof body.position === 'number' ? body.position : null,
-    etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+    status: normalizeWrappedStatus(body.status),
+    position: typeof body.position === 'number'
+      ? body.position
+      : typeof body.queuePosition === 'number' ? body.queuePosition : null,
+    etaSeconds: typeof body.etaSeconds === 'number'
+      ? body.etaSeconds
+      : typeof body.etaSecondsApprox === 'number' ? body.etaSecondsApprox : null,
   });
 });
 
@@ -1076,9 +1091,13 @@ analyticsRouter.get('/wrapped/video/status', async (_req: Request, res: Response
     }
     res.json({
       video: publicVideo(v),
-      status: typeof body.status === 'string' ? body.status : 'unknown',
-      position: typeof body.position === 'number' ? body.position : null,
-      etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+      status: normalizeWrappedStatus(body.status),
+      position: typeof body.position === 'number'
+        ? body.position
+        : typeof body.queuePosition === 'number' ? body.queuePosition : null,
+      etaSeconds: typeof body.etaSeconds === 'number'
+        ? body.etaSeconds
+        : typeof body.etaSecondsApprox === 'number' ? body.etaSecondsApprox : null,
     });
   } catch {
     res.json({ video: publicVideo(v), status: 'unknown' });
