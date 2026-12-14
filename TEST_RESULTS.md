@@ -37,3 +37,16 @@ All full-suite results below used Node `22.24.0`.
 ## Known environment note
 
 The first Node 26 aggregate run was blocked by the project's supported-runtime guard. The native `better-sqlite3` module was subsequently rebuilt for Node 22 before the successful rerun.
+
+## Post-remediation verification
+
+| Command | Result |
+|---|---|
+| `npx --yes -p node@22 -c 'npm audit fix'` | PASS; no `--force`; updated only `package-lock.json` |
+| `npx --yes -p node@22 -c 'npm audit'` | PASS; 0 vulnerabilities |
+| `npx --yes -p node@22 -c 'npm audit --omit=dev'` | PASS; 0 vulnerabilities |
+| `npx --yes -p node@22 -c 'npm test'` | PASS; server 514 files / 6,918 passed and 6 skipped; CLI 8 files / 215 passed and 1 skipped; client 91 files / 647 passed; i18n passed |
+| `npx --yes -p node@22 -c 'npm run build && npm run lint && npm run test:migrations -w server'` | PASS; build, lint, and 3 migration tests |
+| `docker build --tag freellmapi:pr-audit-remediated .` | PASS; local image only, no publish |
+
+The post-update client build warns that `__dirname` is unsupported by Vite's native config loader and that the main JavaScript chunk is 627 kB, above the 500 kB warning threshold. The build succeeds; these warnings were not suppressed.

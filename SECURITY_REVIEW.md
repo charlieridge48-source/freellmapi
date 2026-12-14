@@ -1,6 +1,6 @@
 # Security Review
 
-**Review status:** A verified supply-chain risk in the opt-in Watchtower image reference was mitigated by pinning its multi-architecture manifest digest. Automated dependency auditing found unresolved advisories; this is not a clean security bill of health.
+**Review status:** The opt-in Watchtower mutable-tag risk is mitigated by pinning its multi-architecture manifest digest. Compatible dependency updates have been applied; both full and production-only `npm audit` runs now report zero vulnerabilities. No application-level exploitability was established.
 
 ## Reviewed areas
 
@@ -22,13 +22,13 @@
 | # | Severity | Evidence | Confidence |
 |---|----------|----------|------------|
 | 1 | HIGH (mitigated) | `docker-compose.yml:61` now pins `nickfedor/watchtower:1.22.3` to registry manifest `sha256:2f8f2a9bd21a195b3b650409532a20f6aada8ef5834f00d0d7a999dee0779a81`. This prevents silently substituted tag content. The Docker socket remains root-equivalent by design and is opt-in. | 8/10 |
-| 2 | CRITICAL (dependency advisory) | `package-lock.json:5105-5117` locks `concurrently@9.2.4` and transitive `shell-quote@1.9.0` (`:10547-10551`), both covered by critical npm advisories. Both are development dependencies; application exploitability is not established. | 10/10 affected-version match; reachability unassessed |
-| 3 | HIGH (dependency advisories) | Full tree: 10 high advisories. Production-only tree: 9 high, including `@modelcontextprotocol/sdk@1.29.0` (`package-lock.json:2750-2754`), `fast-uri@3.1.5` (`:6319-6322`), `react-router@7.18.2` (`:9951-9954`), and `vite@8.2.2` (`:11600-11603`). Fixes reported available. | 10/10 affected-version match; reachability unassessed |
-| 4 | MEDIUM (dependency advisories) | Full tree reports 15 moderate advisories; production-only tree reports 9 moderate. | 10/10 affected-version match; reachability unassessed |
+| 2 | CRITICAL (resolved) | The pre-remediation lockfile contained `concurrently@9.2.4` and `shell-quote@1.9.0`; compatible updates now resolve them to `9.2.5` and `1.12.0`. Both are development dependencies. | 10/10 affected-version match; reachability unassessed |
+| 3 | HIGH (resolved) | The pre-remediation tree had 10 high advisories (9 production-only), including advisories affecting MCP, `fast-uri`, React Router, and Vite. Compatible lockfile updates were applied; current audit reports zero. | 10/10 affected-version match; reachability unassessed |
+| 4 | MEDIUM (resolved) | The pre-remediation tree had 15 moderate advisories (9 production-only). Compatible lockfile updates were applied; current audit reports zero. | 10/10 audit result |
 
-The audit was run against the checked-out lockfile with `npm audit` and `npm audit --omit=dev`. Advisory presence does not establish that a vulnerable code path is reachable in FreeLLMAPI. Automated dependency updates were not applied because they may alter dependency versions and require installation and compatibility testing.
+`npm audit fix` was run without `--force` after explicit authorization. It changed only `package-lock.json` and reported 9 packages added, 59 removed, and 51 changed. Both `npm audit` and `npm audit --omit=dev` now report zero vulnerabilities. The full test suite, build, lint, migration tests, and local Docker build passed after the updates.
 
-An `npm audit fix --dry-run` preview reports 9 packages added, 59 removed, and 51 changed. This is too broad to apply without owner approval and follow-up verification.
+Advisory presence does not establish that a vulnerable code path is reachable in FreeLLMAPI. A zero-audit result is not a guarantee of security or a substitute for ongoing dependency review.
 
 ## Limitations
 

@@ -8,7 +8,7 @@
 - Complete mock/unit/integration suites pass under the supported Node runtime.
 - NVIDIA built-in discovery is implemented and pushed to a dedicated feature branch.
 - Catalog and operator-managed model precedence remain preserved.
-- No code vulnerability was confirmed by the security review; dependency audit advisories remain unresolved.
+- No application-level vulnerability was confirmed; compatible dependency updates cleared the reported npm advisories (`npm audit` and `npm audit --omit=dev`: zero vulnerabilities).
 - NVIDIA discovery remains gated on a catalog-unmanaged deployment, which the bundled baseline does not provide.
 - Opt-in Watchtower image is digest-pinned; compose plugin validation is unavailable in this environment.
 
@@ -19,7 +19,6 @@
 - Live pricing/availability evidence.
 - Independent external provider live verification.
 - Production secret provisioning and deployment credential validation.
-- `npm audit` remediation: 27 total advisories (2 critical, 10 high, 15 moderate); production dependency tree has 18 (9 high, 9 moderate). Updates require compatibility review and approval.
 - GitHub Actions CI and Docker PR runs are `action_required` and have no jobs, awaiting approval; the root policy reason is inaccessible to this session.
 
 ## Release conditions

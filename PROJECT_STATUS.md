@@ -21,7 +21,7 @@
 - Bootstrap, hooks, and Docker tests passed.
 - Server, CLI, and client builds passed under Node 22.
 - Server and CLI lint passed.
-- Security code review found no verified code vulnerability. `npm audit` reported dependency advisories; details and limits are in `SECURITY_REVIEW.md`.
+- Security code review found no verified application-level vulnerability. Compatible dependency updates were applied; full and production-only `npm audit` now report zero vulnerabilities.
 
 ## Remaining
 
@@ -30,3 +30,4 @@
 - Pricing, exact live availability, and live streaming/tool behavior for Nemotron remain unverified.
 - The bundled baseline already contains NVIDIA catalog-owned chat rows (including Nemotron Nano and Super), so the built-in discovery allowlist does not make NVIDIA eligible on a normally initialized database. The catalog guard is intentionally preserved.
 - The opt-in Watchtower image reference is pinned to a registry manifest digest to prevent mutable-tag substitution.
+- Dependency remediation updated only `package-lock.json`; full tests, build, lint, migration tests, and a local Docker build passed afterward.
