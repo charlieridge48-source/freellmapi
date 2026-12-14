@@ -982,17 +982,63 @@ function publicVideo(v: StoredWrappedVideo | null) {
 }
 
 function normalizeWrappedStatus(value: unknown): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
+  if (value && typeof value === 'object') {
+    const nested = value as Record<string, unknown>;
+    for (const key of ['status', 'state', 'phase', 'value', 'name']) {
+      if (typeof nested[key] === 'string') return normalizeWrappedStatus(nested[key]);
+    }
+    return 'unknown';
+  }
   if (typeof value !== 'string') return 'unknown';
   const status = value.trim().toLowerCase();
-  if (['queued', 'queue', 'waiting', 'pending', 'in_queue', 'in-queue', 'in queue'].includes(status)) return 'queued';
-  if ([
-    'rendering', 'processing', 'drawing', 'generating',
-    'in_progress', 'in-progress', 'in progress',
-    'drawing_slides', 'drawing slides', 'adding_music', 'adding music',
-  ].includes(status)) return 'rendering';
-  if (['ready', 'complete', 'completed', 'done', 'published'].includes(status)) return 'ready';
-  if (['failed', 'error', 'canceled', 'cancelled'].includes(status)) return 'failed';
-  if (['gone', 'deleted', 'expired', '410', '404'].includes(status)) return 'gone';
+  const normalized = status.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (['failed', 'failure', 'error', 'canceled', 'cancelled'].includes(normalized) || /^(failed|failure|error|cancel)/.test(normalized)) return 'failed';
+  if (['gone', 'deleted', 'expired', 'not found', '410', '404'].includes(normalized) || /^(gone|deleted|expired|not found)/.test(normalized)) return 'gone';
+  if (['ready', 'complete', 'completed', 'done', 'published', 'success', 'succeeded'].includes(normalized)) return 'ready';
+  if (['queued', 'queue', 'waiting', 'waitlisted', 'pending', 'in queue'].includes(normalized) || normalized.startsWith('queue') || normalized.startsWith('in queue')) return 'queued';
+  if (['rendering', 'processing', 'drawing', 'drawing slides', 'generating', 'adding music', 'in progress', 'started']
+      .includes(normalized) || /^(render|process|draw|generat|adding|in progress)/.test(normalized)) return 'rendering';
+  return 'unknown';
+}
+
+function finiteWrappedNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function wrappedPosition(body: Record<string, unknown>): number | null {
+  for (const key of ['position', 'queuePosition', 'queue_position', 'positionInQueue', 'position_in_queue']) {
+    const value = finiteWrappedNumber(body[key]);
+    if (value !== null) return value;
+  }
+  if (body.queue && typeof body.queue === 'object') {
+    const queue = body.queue as Record<string, unknown>;
+    for (const key of ['position', 'queuePosition', 'queue_position']) {
+      const value = finiteWrappedNumber(queue[key]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+
+function wrappedEta(body: Record<string, unknown>): number | null {
+  for (const key of ['etaSeconds', 'etaSecondsApprox', 'eta_seconds', 'eta_seconds_approx', 'estimatedWaitSeconds', 'estimated_wait_seconds', 'eta']) {
+    const value = finiteWrappedNumber(body[key]);
+    if (value !== null) return value;
+  }
+  if (body.queue && typeof body.queue === 'object') {
+    const queue = body.queue as Record<string, unknown>;
+    for (const key of ['etaSeconds', 'etaSecondsApprox', 'eta_seconds', 'eta_seconds_approx', 'eta']) {
+      const value = finiteWrappedNumber(queue[key]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+
+function wrappedStatus(body: Record<string, unknown>): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
+  for (const key of ['status', 'state', 'phase']) {
+    if (body[key] !== undefined && body[key] !== null) return normalizeWrappedStatus(body[key]);
+  }
   return 'unknown';
 }
 
@@ -1060,15 +1106,12 @@ analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
     createdAt: new Date().toISOString(),
   };
   setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
+  const normalizedStatus = wrappedStatus(body);
   res.status(201).json({
     video: publicVideo(stored),
-    status: normalizeWrappedStatus(body.status) === 'unknown' ? 'queued' : normalizeWrappedStatus(body.status),
-    position: typeof body.position === 'number'
-      ? body.position
-      : typeof body.queuePosition === 'number' ? body.queuePosition : null,
-    etaSeconds: typeof body.etaSeconds === 'number'
-      ? body.etaSeconds
-      : typeof body.etaSecondsApprox === 'number' ? body.etaSecondsApprox : null,
+    status: normalizedStatus === 'unknown' ? 'queued' : normalizedStatus,
+    position: wrappedPosition(body),
+    etaSeconds: wrappedEta(body),
   });
 });
 
@@ -1095,13 +1138,9 @@ analyticsRouter.get('/wrapped/video/status', async (_req: Request, res: Response
     }
     res.json({
       video: publicVideo(v),
-      status: normalizeWrappedStatus(body.status),
-      position: typeof body.position === 'number'
-        ? body.position
-        : typeof body.queuePosition === 'number' ? body.queuePosition : null,
-      etaSeconds: typeof body.etaSeconds === 'number'
-        ? body.etaSeconds
-        : typeof body.etaSecondsApprox === 'number' ? body.etaSecondsApprox : null,
+      status: wrappedStatus(body),
+      position: wrappedPosition(body),
+      etaSeconds: wrappedEta(body),
     });
   } catch {
     res.json({ video: publicVideo(v), status: 'unknown' });

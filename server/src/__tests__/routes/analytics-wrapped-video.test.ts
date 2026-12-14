@@ -209,8 +209,8 @@ describe('Wrapped year video routes', () => {
         return new Response(JSON.stringify({
           id: 'AbCdEf123456',
           status: 'drawing_slides',
-          queuePosition: 4,
-          etaSecondsApprox: 240,
+          queue_position: 4,
+          eta_seconds: 240,
           expiresAt: null,
           shareUrl: 'https://freellmapi.co/wrapped/AbCdEf123456',
           ownerUrl: 'https://freellmapi.co/wrapped/AbCdEf123456#key=ownerkeyownerkeyownerkey12',
@@ -225,6 +225,33 @@ describe('Wrapped year video routes', () => {
     expect(sent.body.status).toBe('rendering');
     expect(sent.body.position).toBe(4);
     expect(sent.body.etaSeconds).toBe(240);
+  });
+
+  it('normalizes alternate status fields and nested queue values', async () => {
+    insertRequest('groq', 'llama-3.3-70b', '2026-06-01 10:00:00');
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith(SERVICE) && init?.method === 'POST') {
+        return new Response(JSON.stringify({
+          id: 'AbCdEf123456',
+          status: 'queued',
+          expiresAt: null,
+          shareUrl: 'https://freellmapi.co/wrapped/AbCdEf123456',
+          ownerUrl: 'https://freellmapi.co/wrapped/AbCdEf123456#key=ownerkeyownerkeyownerkey12',
+          ownerKey: 'ownerkeyownerkeyownerkey12',
+        }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({
+        state: 'completed',
+        queue: { position: 0, eta: 90 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    expect((await call(app, '/api/analytics/wrapped/video', { method: 'POST', body: JSON.stringify({ locale: 'en' }) })).status).toBe(201);
+    const status = await call(app, '/api/analytics/wrapped/video/status');
+    expect(status.body.status).toBe('ready');
+    expect(status.body.position).toBe(0);
+    expect(status.body.etaSeconds).toBe(90);
   });
 
   it('refuses with no data and when Wrapped is off', async () => {
