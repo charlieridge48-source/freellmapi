@@ -114,7 +114,7 @@ function WrappedVideoPanel({ open }: { open: boolean }) {
     enabled: open && hasVideo,
     refetchInterval: (q) => {
       const s = q.state.data?.status
-      return s === 'queued' || s === 'rendering' ? 15_000 : false
+      return s === 'queued' || s === 'rendering' || s === 'unknown' || s === undefined ? 15_000 : false
     },
   })
 

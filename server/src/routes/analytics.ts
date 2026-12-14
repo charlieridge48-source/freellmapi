@@ -981,6 +981,73 @@ function publicVideo(v: StoredWrappedVideo | null) {
   return { id: v.id, shareUrl: v.shareUrl, ownerUrl: v.ownerUrl, expiresAt: v.expiresAt, createdAt: v.createdAt };
 }
 
+function normalizeWrappedStatus(value: unknown): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
+  if (value && typeof value === 'object') {
+    const nested = value as Record<string, unknown>;
+    for (const key of ['status', 'state', 'phase', 'value', 'name']) {
+      if (typeof nested[key] === 'string') {
+        const normalized = normalizeWrappedStatus(nested[key]);
+        if (normalized !== 'unknown') return normalized;
+      }
+    }
+    return 'unknown';
+  }
+  if (typeof value !== 'string') return 'unknown';
+  const status = value.trim().toLowerCase();
+  const normalized = status.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (['failed', 'failure', 'error', 'canceled', 'cancelled'].includes(normalized) || /(^|\s)(failed|failure|error|canceled|cancelled)(\s|$)/.test(normalized)) return 'failed';
+  if (['gone', 'deleted', 'expired', 'not found', '410', '404'].includes(normalized) || /^(gone|deleted|expired|not found)/.test(normalized)) return 'gone';
+  if (['ready', 'complete', 'completed', 'done', 'published', 'success', 'succeeded'].includes(normalized) || /^(ready|complete|success|succeeded)/.test(normalized)) return 'ready';
+  if (['queued', 'queue', 'waiting', 'waitlisted', 'pending', 'in queue'].includes(normalized) || normalized.startsWith('queue') || normalized.startsWith('in queue')) return 'queued';
+  if (['rendering', 'processing', 'drawing', 'drawing slides', 'generating', 'adding music', 'in progress', 'started']
+      .includes(normalized) || /^(render|process|draw|generat|adding|in progress)/.test(normalized)) return 'rendering';
+  return 'unknown';
+}
+
+function finiteWrappedNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function wrappedPosition(body: Record<string, unknown>): number | null {
+  for (const key of ['position', 'queuePosition', 'queue_position', 'positionInQueue', 'position_in_queue']) {
+    const value = finiteWrappedNumber(body[key]);
+    if (value !== null) return value;
+  }
+  if (body.queue && typeof body.queue === 'object') {
+    const queue = body.queue as Record<string, unknown>;
+    for (const key of ['position', 'queuePosition', 'queue_position']) {
+      const value = finiteWrappedNumber(queue[key]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+
+function wrappedEta(body: Record<string, unknown>): number | null {
+  for (const key of ['etaSeconds', 'etaSecondsApprox', 'eta_seconds', 'eta_seconds_approx', 'estimatedWaitSeconds', 'estimated_wait_seconds', 'eta']) {
+    const value = finiteWrappedNumber(body[key]);
+    if (value !== null) return value;
+  }
+  if (body.queue && typeof body.queue === 'object') {
+    const queue = body.queue as Record<string, unknown>;
+    for (const key of ['etaSeconds', 'etaSecondsApprox', 'eta_seconds', 'eta_seconds_approx', 'eta']) {
+      const value = finiteWrappedNumber(queue[key]);
+      if (value !== null) return value;
+    }
+  }
+  return null;
+}
+
+function wrappedStatus(body: Record<string, unknown>): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
+  for (const key of ['status', 'state', 'phase']) {
+    if (body[key] !== undefined && body[key] !== null) {
+      const normalized = normalizeWrappedStatus(body[key]);
+      if (normalized !== 'unknown') return normalized;
+    }
+  }
+  return 'unknown';
+}
+
 // Whether the dashboard shows the Wrapped button (December only by default).
 analyticsRouter.get('/wrapped/status', (_req: Request, res: Response) => {
   res.json(wrappedAvailability(process.env, new Date()));
@@ -1045,11 +1112,12 @@ analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
     createdAt: new Date().toISOString(),
   };
   setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
+  const normalizedStatus = wrappedStatus(body);
   res.status(201).json({
     video: publicVideo(stored),
-    status: typeof body.status === 'string' ? body.status : 'queued',
-    position: typeof body.position === 'number' ? body.position : null,
-    etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+    status: normalizedStatus === 'unknown' ? 'queued' : normalizedStatus,
+    position: wrappedPosition(body),
+    etaSeconds: wrappedEta(body),
   });
 });
 
@@ -1076,9 +1144,9 @@ analyticsRouter.get('/wrapped/video/status', async (_req: Request, res: Response
     }
     res.json({
       video: publicVideo(v),
-      status: typeof body.status === 'string' ? body.status : 'unknown',
-      position: typeof body.position === 'number' ? body.position : null,
-      etaSeconds: typeof body.etaSeconds === 'number' ? body.etaSeconds : null,
+      status: wrappedStatus(body),
+      position: wrappedPosition(body),
+      etaSeconds: wrappedEta(body),
     });
   } catch {
     res.json({ video: publicVideo(v), status: 'unknown' });
