@@ -10,7 +10,7 @@ All full-suite results below used Node `22.24.0`.
 
 | Command | Result |
 |---|---|
-| `npm test` | PASS |
+| `npx --yes -p node@22 -c 'npm test'` | PASS |
 | Bootstrap | 2 passed, 3 skipped |
 | Hooks | 9 passed |
 | Docker | 3 passed |
@@ -23,14 +23,16 @@ All full-suite results below used Node `22.24.0`.
 
 | Command | Result |
 |---|---|
-| `npm run build` | PASS |
-| `npm run lint` | PASS |
+| `npx --yes -p node@22 -c 'npm run build'` | PASS |
+| `npx --yes -p node@22 -c 'npm run lint'` | PASS |
+| `npx --yes -p node@22 -c 'npm run test:migrations -w server'` | 1 file passed; 3 tests passed |
+| `docker build --tag freellmapi:pr-audit .` | PASS; local image only, no publish |
 
 ## NVIDIA-focused suite
 
 | Command | Result |
 |---|---|
-| Built-in discovery, route, and OpenAI-compatible provider suites | 3 files passed; 141 tests passed |
+| `npx --yes -p node@22 -c 'npm test -w server -- --run src/__tests__/services/builtin-model-discovery.test.ts src/__tests__/routes/builtin-model-discovery.test.ts src/__tests__/providers/openai-compat.test.ts'` | 3 files passed; 141 tests passed |
 
 ## Known environment note
 

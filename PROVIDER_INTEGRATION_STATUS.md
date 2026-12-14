@@ -21,7 +21,7 @@
 - Adapter: existing `OpenAICompatProvider`.
 - Timeout: 180 seconds with environment override support.
 - Tool calls: parallel tool calls are pinned off for NVIDIA.
-- Discovery: `/models` is now allowlisted for built-in discovery while catalog-managed installations remain authoritative.
+- Discovery: NVIDIA is an allowlisted candidate, but the default initialized DB contains NVIDIA catalog-owned rows and returns `catalog_managed`; the allowlist only takes effect when the signed catalog no longer manages NVIDIA.
 - Tests: provider, discovery, streaming, retry, fallback, and routing coverage passed.
 
 ## Other providers

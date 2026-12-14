@@ -58,7 +58,7 @@ services:
   # container is touched. It needs the Docker socket, which is root-equivalent
   # on the host — leave the profile off if that is not acceptable.
   watchtower:
-    image: nickfedor/watchtower:1.22.3
+    image: nickfedor/watchtower:1.22.3@sha256:2f8f2a9bd21a195b3b650409532a20f6aada8ef5834f00d0d7a999dee0779a81
     profiles: ["autoupdate"]
     environment:
       WATCHTOWER_HTTP_API_ENDPOINTS: update

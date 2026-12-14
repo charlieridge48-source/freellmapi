@@ -21,10 +21,12 @@
 - Bootstrap, hooks, and Docker tests passed.
 - Server, CLI, and client builds passed under Node 22.
 - Server and CLI lint passed.
-- Security review found no verified vulnerabilities in the reviewed repository scope.
+- Security code review found no verified code vulnerability. `npm audit` reported dependency advisories; details and limits are in `SECURITY_REVIEW.md`.
 
 ## Remaining
 
 - Live provider credentials and authenticated API responses are not available for this task.
 - Official external NVIDIA domains could not be resolved from this environment.
 - Pricing, exact live availability, and live streaming/tool behavior for Nemotron remain unverified.
+- The bundled baseline already contains NVIDIA catalog-owned chat rows (including Nemotron Nano and Super), so the built-in discovery allowlist does not make NVIDIA eligible on a normally initialized database. The catalog guard is intentionally preserved.
+- The opt-in Watchtower image reference is pinned to a registry manifest digest to prevent mutable-tag substitution.
