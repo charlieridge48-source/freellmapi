@@ -201,6 +201,32 @@ describe('Wrapped year video routes', () => {
     expect((await call(app, '/api/analytics/wrapped/status')).body).toEqual({ active: false, reason: 'disabled' });
   });
 
+  it('normalizes rendering substeps and alternate queue fields', async () => {
+    insertRequest('groq', 'llama-3.3-70b', '2026-06-01 10:00:00');
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith(SERVICE) && init?.method === 'POST') {
+        return new Response(JSON.stringify({
+          id: 'AbCdEf123456',
+          status: 'drawing_slides',
+          queuePosition: 4,
+          etaSecondsApprox: 240,
+          expiresAt: null,
+          shareUrl: 'https://freellmapi.co/wrapped/AbCdEf123456',
+          ownerUrl: 'https://freellmapi.co/wrapped/AbCdEf123456#key=ownerkeyownerkeyownerkey12',
+          ownerKey: 'ownerkeyownerkeyownerkey12',
+        }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+      }
+      return realFetch(input, init);
+    });
+
+    const sent = await call(app, '/api/analytics/wrapped/video', { method: 'POST', body: JSON.stringify({ locale: 'en' }) });
+    expect(sent.status).toBe(201);
+    expect(sent.body.status).toBe('rendering');
+    expect(sent.body.position).toBe(4);
+    expect(sent.body.etaSeconds).toBe(240);
+  });
+
   it('refuses with no data and when Wrapped is off', async () => {
     expect((await call(app, '/api/analytics/wrapped/video', { method: 'POST', body: '{}' })).status).toBe(409);
     process.env.WRAPPED_ENABLED = 'false';

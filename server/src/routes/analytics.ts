@@ -984,8 +984,12 @@ function publicVideo(v: StoredWrappedVideo | null) {
 function normalizeWrappedStatus(value: unknown): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
   if (typeof value !== 'string') return 'unknown';
   const status = value.trim().toLowerCase();
-  if (['queued', 'queue', 'waiting', 'pending', 'in_queue', 'in-queue'].includes(status)) return 'queued';
-  if (['rendering', 'processing', 'drawing', 'generating', 'in_progress', 'in-progress'].includes(status)) return 'rendering';
+  if (['queued', 'queue', 'waiting', 'pending', 'in_queue', 'in-queue', 'in queue'].includes(status)) return 'queued';
+  if ([
+    'rendering', 'processing', 'drawing', 'generating',
+    'in_progress', 'in-progress', 'in progress',
+    'drawing_slides', 'drawing slides', 'adding_music', 'adding music',
+  ].includes(status)) return 'rendering';
   if (['ready', 'complete', 'completed', 'done', 'published'].includes(status)) return 'ready';
   if (['failed', 'error', 'canceled', 'cancelled'].includes(status)) return 'failed';
   if (['gone', 'deleted', 'expired', '410', '404'].includes(status)) return 'gone';
@@ -1058,7 +1062,7 @@ analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
   setSetting(WRAPPED_VIDEO_SETTING, JSON.stringify(stored));
   res.status(201).json({
     video: publicVideo(stored),
-    status: normalizeWrappedStatus(body.status),
+    status: normalizeWrappedStatus(body.status) === 'unknown' ? 'queued' : normalizeWrappedStatus(body.status),
     position: typeof body.position === 'number'
       ? body.position
       : typeof body.queuePosition === 'number' ? body.queuePosition : null,
