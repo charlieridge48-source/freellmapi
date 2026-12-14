@@ -985,16 +985,19 @@ function normalizeWrappedStatus(value: unknown): 'queued' | 'rendering' | 'ready
   if (value && typeof value === 'object') {
     const nested = value as Record<string, unknown>;
     for (const key of ['status', 'state', 'phase', 'value', 'name']) {
-      if (typeof nested[key] === 'string') return normalizeWrappedStatus(nested[key]);
+      if (typeof nested[key] === 'string') {
+        const normalized = normalizeWrappedStatus(nested[key]);
+        if (normalized !== 'unknown') return normalized;
+      }
     }
     return 'unknown';
   }
   if (typeof value !== 'string') return 'unknown';
   const status = value.trim().toLowerCase();
   const normalized = status.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (['failed', 'failure', 'error', 'canceled', 'cancelled'].includes(normalized) || /^(failed|failure|error|cancel)/.test(normalized)) return 'failed';
+  if (['failed', 'failure', 'error', 'canceled', 'cancelled'].includes(normalized) || /(^|\s)(failed|failure|error|canceled|cancelled)(\s|$)/.test(normalized)) return 'failed';
   if (['gone', 'deleted', 'expired', 'not found', '410', '404'].includes(normalized) || /^(gone|deleted|expired|not found)/.test(normalized)) return 'gone';
-  if (['ready', 'complete', 'completed', 'done', 'published', 'success', 'succeeded'].includes(normalized)) return 'ready';
+  if (['ready', 'complete', 'completed', 'done', 'published', 'success', 'succeeded'].includes(normalized) || /^(ready|complete|success|succeeded)/.test(normalized)) return 'ready';
   if (['queued', 'queue', 'waiting', 'waitlisted', 'pending', 'in queue'].includes(normalized) || normalized.startsWith('queue') || normalized.startsWith('in queue')) return 'queued';
   if (['rendering', 'processing', 'drawing', 'drawing slides', 'generating', 'adding music', 'in progress', 'started']
       .includes(normalized) || /^(render|process|draw|generat|adding|in progress)/.test(normalized)) return 'rendering';
@@ -1037,7 +1040,10 @@ function wrappedEta(body: Record<string, unknown>): number | null {
 
 function wrappedStatus(body: Record<string, unknown>): 'queued' | 'rendering' | 'ready' | 'failed' | 'gone' | 'unknown' {
   for (const key of ['status', 'state', 'phase']) {
-    if (body[key] !== undefined && body[key] !== null) return normalizeWrappedStatus(body[key]);
+    if (body[key] !== undefined && body[key] !== null) {
+      const normalized = normalizeWrappedStatus(body[key]);
+      if (normalized !== 'unknown') return normalized;
+    }
   }
   return 'unknown';
 }

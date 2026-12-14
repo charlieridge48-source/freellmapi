@@ -242,6 +242,7 @@ describe('Wrapped year video routes', () => {
         }), { status: 202, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response(JSON.stringify({
+        status: 'unknown',
         state: 'completed',
         queue: { position: 0, eta: 90 },
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
