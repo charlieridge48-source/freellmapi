@@ -105,10 +105,12 @@ describe('built-in model discovery (#1348)', () => {
   });
 
   describe('eligibility', () => {
-    it('allows only the allowlisted platforms the catalog does not carry', () => {
+    it('keeps catalog-managed platforms ineligible, including seeded NVIDIA', () => {
       const db = getDb();
       expect(builtinDiscoveryEligibility(db, 'siliconflow').eligible).toBe(true);
       expect(builtinDiscoveryEligibility(db, 'longcat').eligible).toBe(true);
+      expect(BUILTIN_DISCOVERY_PLATFORMS).toContain('nvidia');
+      expect(builtinDiscoveryEligibility(db, 'nvidia')).toMatchObject({ eligible: false, reason: 'catalog_managed' });
       // Catalog-managed providers are never discoverable, whatever their state.
       expect(builtinDiscoveryEligibility(db, 'groq')).toMatchObject({ eligible: false, reason: 'not_allowlisted' });
       expect(builtinDiscoveryEligibility(db, 'custom').eligible).toBe(false);

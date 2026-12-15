@@ -44,11 +44,12 @@ import { customModelSyncFreePatterns, customModelSyncIntervalMs } from './custom
 //    catalog-managed, see isCatalogManagedModel), and every automatic pass
 //    honors it. Only an explicit pick in the dashboard lifts it.
 
-/** Built-in platforms eligible for discovery. Each is OpenAI-compatible and has
- *  zero rows, enabled or disabled, in the signed live catalog (checked against
- *  2026.09.27). Remove a platform here in the same change that adds it to the
- *  catalog; managedPlatforms in the catalog covers binaries already shipped. */
-export const BUILTIN_DISCOVERY_PLATFORMS: readonly Platform[] = ['longcat', 'siliconflow'];
+/** Built-in discovery candidates. NVIDIA is included only where the signed
+ *  catalog has no rows for the platform. The bundled baseline currently has
+ *  NVIDIA catalog rows, so normal initialized databases remain ineligible
+ *  until an authoritative catalog sync stops managing NVIDIA. The guard below
+ *  keeps catalog-managed installations authoritative. */
+export const BUILTIN_DISCOVERY_PLATFORMS: readonly Platform[] = ['longcat', 'nvidia', 'siliconflow'];
 
 /** `BUILTIN_MODEL_DISCOVERY`: 'manual' (default) keeps only the dashboard's
  *  Fetch models action, so nothing is registered without the operator picking
